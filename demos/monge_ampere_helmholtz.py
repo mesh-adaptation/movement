@@ -211,18 +211,18 @@ print("L2-norm error on moved mesh:", sqrt(assemble(dot(error, error) * dx)))
 # to "recover" the Hessian, for which there are a number of different methods.
 #
 # As Hessians are often used in metric-based h-adaptivity, some of these
-# methods have been implemented in the :py:mod:`animate` package.
+# methods have been implemented in the :py:mod:`adapt_common` package.
 # An implementation of a monitor based on the Hessian of the numerical
 # solution is given below. Note that this requires solving the Helmholtz
 # PDE in every mesh movement iteration, and thus may become significantly
 # slower for large problems.
 
-from animate import recover_hessian_clement
+from adapt_common.recovery import recover_hessian_l2
 
 
 def monitor_solve(mesh):
     u_h = solve_helmholtz(mesh)
-    _, H = recover_hessian_clement(u_h)
+    _, H = recover_hessian_l2(u_h)
 
     V = FunctionSpace(mesh, "CG", 1)
     Hnorm = Function(V, name="Hnorm")
@@ -290,7 +290,7 @@ u_h = solve_helmholtz(mesh)
 def monitor_interp_soln(mesh):
     V = FunctionSpace(mesh, "CG", 1)
     u_h_interp = Function(V).interpolate(u_h)
-    _, H = recover_hessian_clement(u_h_interp)
+    _, H = recover_hessian_l2(u_h_interp)
 
     Hnorm = Function(V, name="Hnorm")
     Hnorm.interpolate(sqrt(inner(H, H)))
@@ -359,7 +359,7 @@ print("L2-norm error on moved mesh:", sqrt(assemble(dot(error, error) * dx)))
 
 t0 = time.time()
 u_h = solve_helmholtz(mesh)
-_, H = recover_hessian_clement(u_h)
+_, H = recover_hessian_l2(u_h)
 
 
 def monitor_interp_Hessian(mesh):

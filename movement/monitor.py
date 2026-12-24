@@ -2,7 +2,7 @@ import abc
 
 import ufl
 from adapt_common.norms import norm
-from animate.recovery import recover_gradient_l2, recover_hessian_clement
+from adapt_common.recovery import recover_gradient_l2
 from firedrake import SpatialCoordinate
 from firedrake.constant import Constant
 from firedrake.function import Function
@@ -255,7 +255,6 @@ class GradientMonitorBuilder(SolutionBasedMonitorBuilder):
         )
 
 
-# TODO: Support computing Hessian with double L2 projection
 class HessianMonitorBuilder(SolutionBasedMonitorBuilder):
     r"""
     Builder class for monitor functions based on Hessians of solutions.
@@ -290,7 +289,12 @@ class HessianMonitorBuilder(SolutionBasedMonitorBuilder):
         :return: the recovered Hessian in tensor :math:`\mathbb{P}1` space
         :rtype: :class:`firedrake.function.Function`
         """
-        return recover_hessian_clement(self.projection(target_space.mesh()))[1]
+        mesh = target_space.mesh()
+        gradient_space = VectorFunctionSpace(mesh, "CG", 1)
+        gradient = recover_gradient_l2(
+            self.projection(mesh), target_space=gradient_space
+        )
+        return recover_gradient_l2(gradient, target_space=target_space)
 
     def _monitor(self, mesh):
         """

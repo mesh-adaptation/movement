@@ -10,7 +10,7 @@ from adapt_common.reduction import (
     function_data_min,
     function_data_sum,
 )
-from firedrake.cython.dmcommon import create_section
+from firedrake.cython.dmcommon import FACE_SETS_LABEL
 from firedrake.petsc import PETSc
 
 from movement.tangling import MeshTanglingChecker
@@ -62,12 +62,14 @@ class PrimeMover(abc.ABC):
         self.plex = self.mesh.topology_dm
         self.vertex_indices = self.plex.getDepthStratum(0)
         self.edge_indices = self.plex.getDepthStratum(1)
-        entity_dofs = np.zeros(self.dim + 1, dtype=np.int32)
-        entity_dofs[0] = self.gdim
-        self._coordinate_section = create_section(self.mesh, entity_dofs)[0]
+        self._coordinate_section = self.mesh.coordinates.function_space().section
         dm_coords = self.plex.getCoordinateDM()
-        dm_coords.setDefaultSection(self._coordinate_section)
+        dm_coords.setLocalSection(self._coordinate_section)
         try:
+            if np.any(self.plex.getPeriodicity()[2] >= 0):
+                raise ValueError(
+                    "Cannot update DMPlex coordinates for periodic meshes."
+                )
             self._local_coordinates_vec = dm_coords.createLocalVec()
             self._update_plex_coordinates()
         except ValueError:
@@ -81,10 +83,14 @@ class PrimeMover(abc.ABC):
         self._create_function_spaces()
         self._create_functions()
 
-        # filter out empty boundary segments that occur in periodic meshes
-        bnd = self.mesh.exterior_facets
+        # Filter out empty boundary segments that occur in periodic meshes
         self._all_boundary_segments = [
-            bm for bm in bnd.unique_markers if bnd.subset(bm).size > 0
+            marker
+            for marker in self.mesh.facet_markers
+            if self.mesh.comm.allreduce(
+                self.plex.getStratumSize(FACE_SETS_LABEL, marker)
+            )
+            > 0
         ]
 
         # Utilities
@@ -196,9 +202,7 @@ class PrimeMover(abc.ABC):
         :type index: :class:`int`
         """
         if not hasattr(self, "_edge_vector_section"):
-            entity_dofs = np.zeros(self.dim + 1, dtype=np.int32)
-            entity_dofs[1] = 1
-            self._edge_vector_section = create_section(self.mesh, entity_dofs)[0]
+            self._edge_vector_section = self.HDivTrace.section
         return self._edge_vector_section.getOffset(index)
 
     @property
@@ -215,7 +219,7 @@ class PrimeMover(abc.ABC):
         :return: the coefficient of variation (σ/μ) of element volumes.
         :rtype: :class:`float`
         """
-        size = self.volume.dat.dataset.layout_vec.getSizes()[0]
+        size = self.volume.dat.axes.local_size
         mean = function_data_sum(self.volume) / size
         coef = firedrake.Function(self.P0)
         coef.interpolate((self.volume - mean) ** 2)

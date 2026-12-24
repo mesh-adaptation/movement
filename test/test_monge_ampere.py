@@ -3,6 +3,15 @@ from unittest.mock import MagicMock
 
 import numpy as np
 import ufl
+from firedrake import (
+    PeriodicUnitCubeMesh,
+    PeriodicUnitIntervalMesh,
+    PeriodicUnitSquareMesh,
+    UnitCubeMesh,
+    UnitIntervalMesh,
+    UnitSquareMesh,
+    UnitTriangleMesh,
+)
 from firedrake.assemble import assemble
 from firedrake.bcs import DirichletBC, EquationBC
 from firedrake.constant import Constant
@@ -15,15 +24,6 @@ from firedrake.functionspace import (
 )
 from firedrake.mesh import Mesh
 from firedrake.norms import errornorm
-from firedrake.utility_meshes import (
-    PeriodicUnitCubeMesh,
-    PeriodicUnitIntervalMesh,
-    PeriodicUnitSquareMesh,
-    UnitCubeMesh,
-    UnitIntervalMesh,
-    UnitSquareMesh,
-    UnitTriangleMesh,
-)
 from monitors import const_monitor, ring_monitor
 from parameterized import parameterized
 

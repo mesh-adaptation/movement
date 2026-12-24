@@ -4,6 +4,7 @@ import firedrake
 import firedrake.function as ffunc
 import numpy as np
 import ufl
+from firedrake.cython.dmcommon import FACE_SETS_LABEL
 from firedrake.petsc import PETSc
 
 import movement.solver_parameters as solver_parameters
@@ -207,13 +208,11 @@ class SpringMover_Base(PrimeMover):
                 )
 
             # Determine boundary subsets for the associated tags
-            bnd = self.mesh.exterior_facets
             tags = boundary_condition.sub_domain
             if tags == ("on_boundary",):
                 tags = self._all_boundary_segments
-            if not set(tags).issubset(set(bnd.unique_markers)):
+            if not set(tags).issubset(set(self.mesh.facet_markers)):
                 raise ValueError(f"{tags} contains invalid boundary tags.")
-            subsets = np.array([bnd.subset(tag).indices for tag in tags]).flatten()
 
             # Get vertex-based boundary data to be enforced
             boundary_value = boundary_condition._original_arg
@@ -223,7 +222,7 @@ class SpringMover_Base(PrimeMover):
 
             # Loop over boundary edges and enforce the boundary values at their vertices
             for e in range(*self.edge_indices):
-                if bnd.point2facetnumber[e] not in subsets:
+                if self.plex.getLabelValue(FACE_SETS_LABEL, e) not in tags:
                     continue
                 i, j = (self._coordinate_offset(v) for v in self.plex.getCone(e))
                 self._forcing[i, :] = boundary_data[i, :]
