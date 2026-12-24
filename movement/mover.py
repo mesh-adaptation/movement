@@ -67,7 +67,9 @@ class PrimeMover(abc.ABC):
         dm_coords.setLocalSection(self._coordinate_section)
         try:
             if np.any(self.plex.getPeriodicity()[2] >= 0):
-                raise ValueError("Cannot update DMPlex coordinates for periodic meshes.")
+                raise ValueError(
+                    "Cannot update DMPlex coordinates for periodic meshes."
+                )
             self._local_coordinates_vec = dm_coords.createLocalVec()
             self._update_plex_coordinates()
         except ValueError:
