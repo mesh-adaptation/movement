@@ -2,11 +2,11 @@ import unittest
 
 import numpy as np
 import ufl
+from firedrake import RectangleMesh, UnitSquareMesh, UnitTriangleMesh
 from firedrake.bcs import DirichletBC
 from firedrake.exceptions import ConvergenceError
 from firedrake.function import Function
 from firedrake.mesh import Mesh
-from firedrake.utility_meshes import RectangleMesh, UnitSquareMesh, UnitTriangleMesh
 
 from movement import LaplacianSmoother, SpringMover
 

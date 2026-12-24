@@ -1,7 +1,7 @@
 import unittest
 
 import ufl
-from firedrake.utility_meshes import UnitCubeMesh, UnitIntervalMesh, UnitSquareMesh
+from firedrake import UnitCubeMesh, UnitIntervalMesh, UnitSquareMesh
 
 from movement.tangling import MeshTanglingChecker
 
